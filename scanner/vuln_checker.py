@@ -1,48 +1,47 @@
+"""Known-CVE matching: compare detected product versions with vulns_db."""
 from __future__ import annotations
-from dataclasses import dataclass
+
+from .nmap_scanner import Host, Service
+from .rules import Finding
 from .vulns_db import VULN_DB
-from .nmap_scanner import ServiceInfo
 
-
-@dataclass
-class Finding:
-    port: int
-    service: str
-    version_string: str
-    cve: str
-    description: str
-    severity: str
+# Representative scores for each severity label in vulns_db, on the same
+# 0-10 scale as the rest of the findings.
+SEVERITY_SCORES = {"CRITICAL": 9.8, "HIGH": 8.1, "MEDIUM": 5.3, "LOW": 3.1, "INFO": 0.0}
 
 
 class VulnChecker:
-    SEVERITY_ORDER = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3, "INFO": 4}
-
-    def check(self, services: list[ServiceInfo]) -> list[Finding]:
-        findings: list[Finding] = []
-        for svc in services:
-            findings.extend(self._check_service(svc))
-        return sorted(findings, key=lambda f: self.SEVERITY_ORDER.get(f.severity, 99))
-
-    def _check_service(self, svc: ServiceInfo) -> list[Finding]:
-        version_str = svc.version_string.lower()
-        matched_keys = self._match_keys(svc)
-
+    def check_service(self, host: str, svc: Service) -> list[Finding]:
+        version_str = svc.label.lower()
         findings = []
-        for key in matched_keys:
+        for key in self._match_keys(svc):
             for rule in VULN_DB.get(key, []):
-                if rule.matcher(version_str):
-                    findings.append(
-                        Finding(
-                            port=svc.port,
-                            service=svc.service,
-                            version_string=svc.version_string,
-                            cve=rule.cve,
-                            description=rule.description,
-                            severity=rule.severity,
-                        )
-                    )
+                if svc.version and rule.matcher(version_str):
+                    findings.append(Finding(
+                        rule_id=rule.cve, title=rule.description,
+                        score=SEVERITY_SCORES.get(rule.severity, 5.0),
+                        host=host, port=svc.port, service=svc.label,
+                        evidence=f"Detected version '{svc.label}' matches {rule.cve}",
+                        mitigation=f"Upgrade {key} to a release that fixes {rule.cve} and apply vendor patches.",
+                        references=[f"https://nvd.nist.gov/vuln/detail/{rule.cve}"],
+                    ))
         return findings
 
-    def _match_keys(self, svc: ServiceInfo) -> list[str]:
-        candidates = " ".join([svc.service, svc.product, svc.extra_info]).lower()
+    def check(self, host: Host) -> list[Finding]:
+        out: list[Finding] = []
+        for svc in host.open_services:
+            out.extend(self.check_service(host.address, svc))
+        return out
+
+    @staticmethod
+    def _match_keys(svc: Service) -> list[str]:
+        candidates = " ".join([svc.name, svc.product, svc.extrainfo]).lower()
         return [key for key in VULN_DB if key in candidates]
+
+
+def merge_findings(rule_findings: list[Finding], cve_findings: list[Finding]) -> list[Finding]:
+    """Drop the generic 'below baseline' finding where a specific CVE already
+    explains the same port."""
+    cve_ports = {(f.host, f.port) for f in cve_findings}
+    kept = [f for f in rule_findings if not (f.rule_id == "NV-100" and (f.host, f.port) in cve_ports)]
+    return kept + cve_findings

@@ -1,88 +1,42 @@
+"""Colored console summary (the file reports live in report.py)."""
 from __future__ import annotations
-import json
-from datetime import datetime
-from .nmap_scanner import ServiceInfo
-from .port_scanner import PortResult
-from .vuln_checker import Finding
-
 
 SEVERITY_COLORS = {
-    "CRITICAL": "\033[91m",
-    "HIGH":     "\033[31m",
-    "MEDIUM":   "\033[33m",
-    "LOW":      "\033[36m",
-    "INFO":     "\033[37m",
+    "critical": "\033[91m", "high": "\033[31m", "medium": "\033[33m", "low": "\033[36m", "info": "\033[37m",
 }
-RESET = "\033[0m"
-BOLD  = "\033[1m"
+RESET, BOLD = "\033[0m", "\033[1m"
 
 
 class Reporter:
-    def __init__(self, use_color: bool = True, output_format: str = "text"):
+    def __init__(self, use_color: bool = True):
         self.use_color = use_color
-        self.output_format = output_format
 
-    def print_banner(self, target: str) -> None:
-        print(f"\n{BOLD}{'='*60}{RESET}" if self.use_color else "=" * 60)
-        print(f"  VulnScanner — target: {target}")
-        print(f"  Started: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
-        print(f"{BOLD}{'='*60}{RESET}\n" if self.use_color else "=" * 60 + "\n")
+    def _c(self, code: str, text: str) -> str:
+        return f"{code}{text}{RESET}" if self.use_color else text
 
-    def print_open_ports(self, results: list[PortResult]) -> None:
-        if not results:
-            print("  No open ports found (socket scan).\n")
-            return
-        print(f"{BOLD}Open Ports (socket scan):{RESET}" if self.use_color else "Open Ports (socket scan):")
-        for r in results:
-            banner_snippet = f"  {r.banner[:60]}..." if len(r.banner) > 60 else f"  {r.banner}"
-            print(f"  {r.port:>5}/tcp  open")
-            if r.banner:
-                print(f"         {banner_snippet.strip()}")
-        print()
-
-    def print_services(self, services: list[ServiceInfo]) -> None:
-        if not services:
-            print("  No services detected (nmap scan).\n")
-            return
-        print(f"{BOLD}Services (nmap scan):{RESET}" if self.use_color else "Services (nmap scan):")
-        for s in services:
-            ver = s.version_string or "unknown version"
-            print(f"  {s.port:>5}/{s.protocol:<4}  {s.state:<8}  {s.service:<15}  {ver}")
-        print()
-
-    def print_findings(self, findings: list[Finding]) -> None:
-        if not findings:
-            self._ok("No known vulnerabilities matched.\n")
-            return
-        print(f"{BOLD}Vulnerability Findings:{RESET}" if self.use_color else "Vulnerability Findings:")
-        for f in findings:
-            color = SEVERITY_COLORS.get(f.severity, "")
-            reset = RESET if self.use_color else ""
-            sev_tag = f"{color}[{f.severity}]{reset}" if self.use_color else f"[{f.severity}]"
-            print(f"  {sev_tag} Port {f.port} — {f.cve}")
-            print(f"         Service : {f.service}  ({f.version_string})")
-            print(f"         Detail  : {f.description}")
-            print()
-
-    def print_summary(self, open_count: int, service_count: int, finding_count: int) -> None:
-        print(f"{BOLD}{'='*60}{RESET}" if self.use_color else "=" * 60)
-        print(f"  Summary: {open_count} open port(s), {service_count} service(s) identified, "
-              f"{finding_count} finding(s)")
-        print(f"{BOLD}{'='*60}{RESET}\n" if self.use_color else "=" * 60 + "\n")
-
-    def export_json(self, target: str, open_ports: list[PortResult], services: list[ServiceInfo], findings: list[Finding], path: str) -> None:
-        data = {
-            "target": target,
-            "scanned_at": datetime.now().isoformat(),
-            "open_ports": [{"port": r.port, "banner": r.banner} for r in open_ports],
-            "services": [{"port": s.port, "protocol": s.protocol, "service": s.service, "version": s.version_string} for s in services],
-            "findings": [{"port": f.port, "service": f.service, "version": f.version_string, "cve": f.cve, "severity": f.severity, "description": f.description} for f in findings],
-        }
-        with open(path, "w") as fh:
-            json.dump(data, fh, indent=2)
-        print(f"Results exported to {path}")
-
-    def _ok(self, msg: str) -> None:
-        color = "\033[92m" if self.use_color else ""
-        reset = RESET if self.use_color else ""
-        print(f"  {color}✔{reset} {msg}")
+    def print_report(self, report: dict) -> None:
+        line = "=" * 64
+        s = report["summary"]
+        print(self._c(BOLD, line))
+        print(f"  VulnScanner  |  {report['nmap']['command']}")
+        print(self._c(BOLD, line))
+        for h in report["hosts"]:
+            sev = h["severity"]
+            risk = f"{h['score']}/10 {sev.upper()}"
+            print(f"\n{self._c(BOLD, h['address'])}  risk {self._c(SEVERITY_COLORS[sev], risk)}")
+            for sv in h["services"]:
+                print(f"  {sv['port']:>5}/{sv['protocol']:<4} {sv['name'] or '?':<16} {sv['label']}")
+        print(f"\n{self._c(BOLD, 'Findings')}")
+        if not report["findings"]:
+            print("  No findings.")
+        for f in report["findings"]:
+            tag = self._c(SEVERITY_COLORS[f["severity"]], f"[{f['severity'].upper()} {f['score']}]")
+            where = f"{f['host']}:{f['port']}" if f["port"] else f["host"]
+            print(f"  {tag} {f['title']}  ({where}, {f['rule_id']})")
+            print(f"      evidence: {f['evidence']}")
+            print(f"      fix:      {f['mitigation']}")
+        counts = ", ".join(f"{v} {k}" for k, v in s["by_severity"].items() if v) or "none"
+        print(self._c(BOLD, "\n" + line))
+        print(f"  {s['hosts']} host(s), {s['open_ports']} open port(s), {s['findings']} finding(s): {counts}")
+        print(f"  Overall risk score: {s['overall_risk']} / 10")
+        print(self._c(BOLD, line))
