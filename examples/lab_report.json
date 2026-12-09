@@ -1,0 +1,336 @@
+{
+  "generated": "2026-12-09T23:51:16+00:00",
+  "nmap": {
+    "version": "7.94SVN",
+    "command": "nmap -sT -sV --version-intensity=5 -Pn -T4 --open -oX - -p 2121,2323,6379,8080,8081,8443 127.0.0.1",
+    "ports_scanned_per_host": 6,
+    "elapsed_seconds": 26.89
+  },
+  "summary": {
+    "hosts": 1,
+    "open_ports": 6,
+    "findings": 16,
+    "by_severity": {
+      "critical": 1,
+      "high": 5,
+      "medium": 8,
+      "low": 2,
+      "info": 0
+    },
+    "overall_risk": 10.0
+  },
+  "hosts": [
+    {
+      "address": "127.0.0.1",
+      "score": 10.0,
+      "severity": "critical",
+      "counts": {
+        "critical": 1,
+        "high": 5,
+        "medium": 8,
+        "low": 2,
+        "info": 0
+      },
+      "services": [
+        {
+          "port": 2121,
+          "protocol": "tcp",
+          "state": "open",
+          "name": "ftp",
+          "product": "vsftpd",
+          "version": "3.0.3",
+          "extrainfo": "",
+          "tunnel": "",
+          "label": "vsftpd 3.0.3"
+        },
+        {
+          "port": 2323,
+          "protocol": "tcp",
+          "state": "open",
+          "name": "telnet",
+          "product": "",
+          "version": "",
+          "extrainfo": "",
+          "tunnel": "",
+          "label": "telnet"
+        },
+        {
+          "port": 6379,
+          "protocol": "tcp",
+          "state": "open",
+          "name": "redis",
+          "product": "Redis key-value store",
+          "version": "6.0.16",
+          "extrainfo": "",
+          "tunnel": "",
+          "label": "Redis key-value store 6.0.16"
+        },
+        {
+          "port": 8080,
+          "protocol": "tcp",
+          "state": "open",
+          "name": "http",
+          "product": "Apache httpd",
+          "version": "2.4.41",
+          "extrainfo": "(Ubuntu)",
+          "tunnel": "",
+          "label": "Apache httpd 2.4.41 ((Ubuntu))"
+        },
+        {
+          "port": 8081,
+          "protocol": "tcp",
+          "state": "open",
+          "name": "http",
+          "product": "",
+          "version": "",
+          "extrainfo": "identified from raw HTTP response",
+          "tunnel": "",
+          "label": "(identified from raw HTTP response)"
+        },
+        {
+          "port": 8443,
+          "protocol": "tcp",
+          "state": "open",
+          "name": "http",
+          "product": "Apache httpd",
+          "version": "2.4.41",
+          "extrainfo": "(Ubuntu)",
+          "tunnel": "ssl",
+          "label": "Apache httpd 2.4.41 ((Ubuntu))"
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "rule_id": "NV-304",
+      "title": "Redis accepts commands without authentication",
+      "score": 9.8,
+      "host": "127.0.0.1",
+      "port": 6379,
+      "service": "Redis key-value store 6.0.16",
+      "evidence": "Unauthenticated PING returned +PONG",
+      "mitigation": "Set 'requirepass' or ACL users, enable protected-mode and bind to a private interface.",
+      "references": [
+        "https://redis.io/docs/latest/operate/oss_and_stack/management/security/"
+      ],
+      "source": "active",
+      "severity": "critical"
+    },
+    {
+      "rule_id": "NV-001",
+      "title": "Telnet exposes a cleartext remote shell",
+      "score": 8.8,
+      "host": "127.0.0.1",
+      "port": 2323,
+      "service": "telnet",
+      "evidence": "tcp/2323 open, Nmap identified 'telnet'",
+      "mitigation": "Disable Telnet and use SSH with key-based authentication.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1040/"
+      ],
+      "source": "passive",
+      "severity": "high"
+    },
+    {
+      "rule_id": "CVE-2022-22720",
+      "title": "Apache HTTP < 2.4.53: HTTP request smuggling",
+      "score": 8.1,
+      "host": "127.0.0.1",
+      "port": 8080,
+      "service": "Apache httpd 2.4.41 ((Ubuntu))",
+      "evidence": "Detected version 'Apache httpd 2.4.41 ((Ubuntu))' matches CVE-2022-22720",
+      "mitigation": "Upgrade apache to a release that fixes CVE-2022-22720 and apply vendor patches.",
+      "references": [
+        "https://nvd.nist.gov/vuln/detail/CVE-2022-22720"
+      ],
+      "source": "passive",
+      "severity": "high"
+    },
+    {
+      "rule_id": "CVE-2022-22720",
+      "title": "Apache HTTP < 2.4.53: HTTP request smuggling",
+      "score": 8.1,
+      "host": "127.0.0.1",
+      "port": 8443,
+      "service": "Apache httpd 2.4.41 ((Ubuntu))",
+      "evidence": "Detected version 'Apache httpd 2.4.41 ((Ubuntu))' matches CVE-2022-22720",
+      "mitigation": "Upgrade apache to a release that fixes CVE-2022-22720 and apply vendor patches.",
+      "references": [
+        "https://nvd.nist.gov/vuln/detail/CVE-2022-22720"
+      ],
+      "source": "passive",
+      "severity": "high"
+    },
+    {
+      "rule_id": "NV-303",
+      "title": "FTP allows anonymous login",
+      "score": 7.5,
+      "host": "127.0.0.1",
+      "port": 2121,
+      "service": "vsftpd 3.0.3",
+      "evidence": "Login as 'anonymous' was accepted",
+      "mitigation": "Disable anonymous FTP (e.g. 'anonymous_enable=NO' in vsftpd) unless it is a deliberate public mirror.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1078/001/"
+      ],
+      "source": "active",
+      "severity": "high"
+    },
+    {
+      "rule_id": "NV-006",
+      "title": "Redis is reachable over the network",
+      "score": 7.3,
+      "host": "127.0.0.1",
+      "port": 6379,
+      "service": "Redis key-value store 6.0.16",
+      "evidence": "tcp/6379 open, Nmap identified 'redis'",
+      "mitigation": "Bind Redis to localhost or a private interface, enable protected-mode and requirepass/ACLs.",
+      "references": [
+        "https://redis.io/docs/latest/operate/oss_and_stack/management/security/"
+      ],
+      "source": "passive",
+      "severity": "high"
+    },
+    {
+      "rule_id": "NV-002",
+      "title": "FTP transmits credentials in cleartext",
+      "score": 5.9,
+      "host": "127.0.0.1",
+      "port": 2121,
+      "service": "vsftpd 3.0.3",
+      "evidence": "tcp/2121 open, Nmap identified 'ftp'",
+      "mitigation": "Replace FTP with SFTP or FTPS; if FTP must stay, restrict it to a management network.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1040/"
+      ],
+      "source": "passive",
+      "severity": "medium"
+    },
+    {
+      "rule_id": "NV-100",
+      "title": "vsftpd 3.0.3 is below the recommended baseline",
+      "score": 5.3,
+      "host": "127.0.0.1",
+      "port": 2121,
+      "service": "vsftpd 3.0.3",
+      "evidence": "Version banner '3.0.3' < 3.0.5. vsftpd releases before 3.0.5 are outdated.",
+      "mitigation": "Upgrade vsftpd to 3.0.5 or later and subscribe to vendor advisories.",
+      "references": [],
+      "source": "passive",
+      "severity": "medium"
+    },
+    {
+      "rule_id": "NV-100",
+      "title": "Redis 6.0.16 is below the recommended baseline",
+      "score": 5.3,
+      "host": "127.0.0.1",
+      "port": 6379,
+      "service": "Redis key-value store 6.0.16",
+      "evidence": "Version banner '6.0.16' < 7.2. Redis releases before 7.2 are out of support.",
+      "mitigation": "Upgrade Redis to 7.2 or later and subscribe to vendor advisories.",
+      "references": [],
+      "source": "passive",
+      "severity": "medium"
+    },
+    {
+      "rule_id": "NV-301",
+      "title": "HTTP security headers missing",
+      "score": 5.3,
+      "host": "127.0.0.1",
+      "port": 8443,
+      "service": "Apache httpd 2.4.41 ((Ubuntu))",
+      "evidence": "Missing: strict-transport-security, content-security-policy, x-frame-options, x-content-type-options, referrer-policy",
+      "mitigation": "Add the missing headers in the web server or app config: strict-transport-security: Enforces HTTPS on future visits (HSTS). content-security-policy: Restricts where scripts and other resources may load from. x-frame-options: Prevents clickjacking by controlling framing. x-content-type-options: Stops MIME-type sniffing (should be 'nosniff'). referrer-policy: Limits how much URL information is leaked in the Referer header.",
+      "references": [
+        "https://owasp.org/www-project-secure-headers/"
+      ],
+      "source": "active",
+      "severity": "medium"
+    },
+    {
+      "rule_id": "NV-306",
+      "title": "TLS certificate is not trusted",
+      "score": 5.3,
+      "host": "127.0.0.1",
+      "port": 8443,
+      "service": "Apache httpd 2.4.41 ((Ubuntu))",
+      "evidence": "Certificate verification failed: self-signed certificate",
+      "mitigation": "Install a certificate from a trusted CA (e.g. Let's Encrypt) and renew it before expiry.",
+      "references": [],
+      "source": "active",
+      "severity": "medium"
+    },
+    {
+      "rule_id": "NV-301",
+      "title": "HTTP security headers missing",
+      "score": 5.0,
+      "host": "127.0.0.1",
+      "port": 8080,
+      "service": "Apache httpd 2.4.41 ((Ubuntu))",
+      "evidence": "Missing: content-security-policy, x-frame-options, x-content-type-options, referrer-policy",
+      "mitigation": "Add the missing headers in the web server or app config: content-security-policy: Restricts where scripts and other resources may load from. x-frame-options: Prevents clickjacking by controlling framing. x-content-type-options: Stops MIME-type sniffing (should be 'nosniff'). referrer-policy: Limits how much URL information is leaked in the Referer header.",
+      "references": [
+        "https://owasp.org/www-project-secure-headers/"
+      ],
+      "source": "active",
+      "severity": "medium"
+    },
+    {
+      "rule_id": "NV-011",
+      "title": "Web service is served over unencrypted HTTP",
+      "score": 4.3,
+      "host": "127.0.0.1",
+      "port": 8080,
+      "service": "Apache httpd 2.4.41 ((Ubuntu))",
+      "evidence": "tcp/8080 open, Nmap identified 'http'",
+      "mitigation": "Serve the site over HTTPS and redirect HTTP to HTTPS with HSTS.",
+      "references": [
+        "https://owasp.org/www-project-secure-headers/"
+      ],
+      "source": "passive",
+      "severity": "medium"
+    },
+    {
+      "rule_id": "NV-011",
+      "title": "Web service is served over unencrypted HTTP",
+      "score": 4.3,
+      "host": "127.0.0.1",
+      "port": 8081,
+      "service": "(identified from raw HTTP response)",
+      "evidence": "tcp/8081 open, Nmap identified 'http'",
+      "mitigation": "Serve the site over HTTPS and redirect HTTP to HTTPS with HSTS.",
+      "references": [
+        "https://owasp.org/www-project-secure-headers/"
+      ],
+      "source": "passive",
+      "severity": "medium"
+    },
+    {
+      "rule_id": "NV-302",
+      "title": "Web server discloses software version",
+      "score": 2.6,
+      "host": "127.0.0.1",
+      "port": 8080,
+      "service": "Apache httpd 2.4.41 ((Ubuntu))",
+      "evidence": "Server: 'Apache/2.4.41 (Ubuntu)', X-Powered-By: 'PHP/7.4.3'",
+      "mitigation": "Hide version banners (e.g. 'ServerTokens Prod' in Apache, 'server_tokens off' in nginx).",
+      "references": [],
+      "source": "active",
+      "severity": "low"
+    },
+    {
+      "rule_id": "NV-302",
+      "title": "Web server discloses software version",
+      "score": 2.6,
+      "host": "127.0.0.1",
+      "port": 8443,
+      "service": "Apache httpd 2.4.41 ((Ubuntu))",
+      "evidence": "Server: 'Apache/2.4.41 (Ubuntu)', X-Powered-By: 'PHP/7.4.3'",
+      "mitigation": "Hide version banners (e.g. 'ServerTokens Prod' in Apache, 'server_tokens off' in nginx).",
+      "references": [],
+      "source": "active",
+      "severity": "low"
+    }
+  ]
+}
