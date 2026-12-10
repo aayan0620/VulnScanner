@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vulnscanner"
+version = "2.0.0"
+description = "Nmap-based vulnerability scanner with CVE matching, risk scoring and mitigation reports"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Aayan Ehsan" }]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+vulnscanner = "scanner.cli:main"
+
+[tool.setuptools]
+packages = ["scanner"]

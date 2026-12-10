@@ -1,13 +1,15 @@
-import socket
+"""Fallback TCP connect scanner for machines without Nmap.
+
+It finds open ports but cannot identify services, so only port-based rules
+apply. Install Nmap for version detection and CVE matching.
+"""
+from __future__ import annotations
+
 import concurrent.futures
-from dataclasses import dataclass, field
+import socket
+import time
 
-
-@dataclass
-class PortResult:
-    port: int
-    state: str
-    banner: str = ""
+from .nmap_scanner import Host, ScanResult, Service
 
 
 class PortScanner:
@@ -15,42 +17,26 @@ class PortScanner:
         self.timeout = timeout
         self.max_workers = max_workers
 
-    def scan(self, host: str, ports: list[int]) -> list[PortResult]:
-        resolved = self._resolve(host)
-        with concurrent.futures.ThreadPoolExecutor(max_workers=self.max_workers) as ex:
-            futures = {ex.submit(self._check_port, resolved, p): p for p in ports}
-            results = []
-            for f in concurrent.futures.as_completed(futures):
-                result = f.result()
-                if result.state == "open":
-                    results.append(result)
-        return sorted(results, key=lambda r: r.port)
+    def scan(self, ips: list[str], ports: list[int]) -> ScanResult:
+        t0 = time.time()
+        hosts = []
+        for ip in ips:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=self.max_workers) as ex:
+                open_ports = [p for p, ok in zip(ports, ex.map(lambda p: self._is_open(ip, p), ports)) if ok]
+            hosts.append(Host(address=ip, state="up",
+                              services=[Service(port=p, protocol="tcp", state="open") for p in open_ports]))
+        return ScanResult(hosts=hosts, command=f"socket connect scan ({len(ports)} ports)", nmap_version="n/a",
+                          ports_scanned=len(ports), started=time.strftime("%c"), elapsed=round(time.time() - t0, 2))
 
-    def scan_range(self, host: str, start: int, end: int) -> list[PortResult]:
-        return self.scan(host, list(range(start, end + 1)))
-
-    def _resolve(self, host: str) -> str:
+    def _is_open(self, ip: str, port: int) -> bool:
         try:
-            return socket.gethostbyname(host)
-        except socket.gaierror as e:
-            raise ValueError(f"Cannot resolve host '{host}': {e}") from e
-
-    def _check_port(self, ip: str, port: int) -> PortResult:
-        try:
-            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-                s.settimeout(self.timeout)
-                s.connect((ip, port))
-                banner = self._grab_banner(s)
-                return PortResult(port=port, state="open", banner=banner)
-        except (ConnectionRefusedError, socket.timeout):
-            return PortResult(port=port, state="closed")
+            with socket.create_connection((ip, port), timeout=self.timeout):
+                return True
         except OSError:
-            return PortResult(port=port, state="filtered")
+            return False
 
-    def _grab_banner(self, sock: socket.socket) -> str:
-        try:
-            sock.settimeout(0.5)
-            sock.sendall(b"HEAD / HTTP/1.0\r\n\r\n")
-            return sock.recv(1024).decode(errors="replace").strip()
-        except Exception:
-            return ""
+
+# Ports used by the fallback scanner: the services the rules know about.
+DEFAULT_PORTS = [21, 22, 23, 25, 53, 80, 110, 111, 135, 139, 143, 161, 443, 445, 465, 587, 993, 995,
+                 1433, 1521, 2121, 2323, 3306, 3389, 5432, 5900, 5901, 6379, 8000, 8008, 8080, 8081,
+                 8443, 8888, 9200, 27017]

@@ -1,4 +1,2 @@
-from .port_scanner import PortScanner
-from .nmap_scanner import NmapScanner
-from .vuln_checker import VulnChecker
-from .reporter import Reporter
+"""VulnScanner: Nmap-based vulnerability scanner with CVE matching, risk scoring and reports."""
+__version__ = "2.0.0"

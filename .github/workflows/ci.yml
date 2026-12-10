@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install Nmap
+        run: sudo apt-get update && sudo apt-get install -y nmap
+      - name: Install package
+        run: pip install -e ".[dev]"
+      - name: Unit tests
+        run: pytest -q
+      - name: End-to-end scan of the local lab
+        run: |
+          python lab/vulnerable_lab.py &
+          sleep 2
+          vulnscanner 127.0.0.1 -p 2121,2323,6379,8080,8081,8443 -o report.json -o report.html
+          python -c "import json; s=json.load(open('report.json'))['summary']; print(s); assert s['open_ports'] == 6 and s['by_severity']['critical'] >= 1"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lab-report-py${{ matrix.python-version }}
+          path: report.*
