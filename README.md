@@ -1,4 +1,4 @@
-# VulnScanner
+# Network Vulnerability Scanner
 
 VulnScanner is a Python CLI tool that scans hosts with [Nmap](https://nmap.org), fingerprints the services behind each open port, and flags known CVEs and common misconfigurations. Every finding and host gets a 0–10 risk score, and the results are written as JSON, Markdown and HTML reports with a recommended fix for each issue.
 
@@ -6,7 +6,7 @@ I built this to go a step further than a basic port scanner. Instead of just sho
 
 > **Only scan systems you own or have written permission to test.** By default the scanner refuses any target that is not a loopback address; see [Scope](#scope-and-safety).
 
-![CI](https://github.com/aayan0620/VulnScanner/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/aayan0620/network-vuln-scanner/actions/workflows/ci.yml/badge.svg)
 
 ## What it does
 
@@ -29,8 +29,8 @@ When Nmap cannot match a service signature it only guesses the name from its por
 Requires Python 3.10+. Nmap on your `PATH` is strongly recommended; without it VulnScanner falls back to a built-in socket scanner that finds open ports but cannot detect versions, so only port-based rules apply. There are no other runtime dependencies.
 
 ```bash
-git clone https://github.com/aayan0620/VulnScanner.git
-cd VulnScanner
+git clone https://github.com/aayan0620/network-vuln-scanner.git
+cd network-vuln-scanner
 pip install -e ".[dev]"
 ```
 
